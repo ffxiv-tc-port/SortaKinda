@@ -26,7 +26,7 @@ public class MainInventoryModule : ModuleBase<MainInventoryConfig> {
     
     public override MainInventoryConfig ModuleConfig { get; set; } = new();
 
-    public override void Draw() {
+    protected override void DrawLoaded() {
         view?.Draw();
     }
     

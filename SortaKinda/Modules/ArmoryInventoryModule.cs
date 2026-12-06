@@ -56,7 +56,7 @@ public class ArmoryInventoryModule : ModuleBase<ArmoryConfig> {
         base.Dispose();
     }
 
-    public override void Draw() {
+    protected override void DrawLoaded() {
         if (viewOutdated) {
             // 先清旗標：建失敗時只擲一次、之後不畫，不每幀重試。
             viewOutdated = false;
