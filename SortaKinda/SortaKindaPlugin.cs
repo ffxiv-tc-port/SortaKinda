@@ -89,7 +89,10 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         System.SortController.Load();
         System.ModuleController.Load();
 
-        if (System.SystemConfig.SortOnLogin) System.ModuleController.Sort();
+        if (System.SystemConfig.SortOnLogin) {
+            System.ModuleController.Sort();
+            System.SortingThreadController.DeferPendingToLoginQueue();
+        }
     }
 
     private void OnLogout(int type, int code) {
