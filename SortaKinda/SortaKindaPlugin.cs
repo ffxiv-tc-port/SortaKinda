@@ -48,10 +48,6 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
             Task.Run(() => SerializerWarmup.Run(warmupToken), warmupToken);
         }
 
-        if (loggedInAtLoad) {
-            Service.Framework.RunOnFrameworkThread(OnLogin);
-        }
-        
         System.AddonControllers = new AddonControllers();
         
         Service.ClientState.Login += OnLogin;
@@ -59,6 +55,11 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         Service.Framework.Update += OnUpdate;
         Service.ClientState.TerritoryChanged += OnZoneChange;
         Service.GameInventory.InventoryChanged += OnInventoryChanged;
+
+        // 放最後：登入處理不和建構子後半同時跑。
+        if (loggedInAtLoad) {
+            Service.Framework.RunOnFrameworkThread(OnLogin);
+        }
     }
 
     public void Dispose() {

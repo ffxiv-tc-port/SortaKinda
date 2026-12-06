@@ -15,14 +15,11 @@ using SortaKinda.Controllers;
 namespace SortaKinda.Modules;
 
 public class InventoryConfig {
+    // 不在這裡讀遊戲的每頁格數：預設值與反序列化可能不在框架執行緒（插件建構子）。
+    // 格子清單由 InventoryGrid 在載入時（框架執行緒）補到每頁格數，存檔結果與以前相同。
     public InventoryConfig(InventoryType type) {
         Type = type;
         SlotConfigs = [];
-        foreach (var _ in Enumerable.Range(0, InventoryController.GetInventoryPageSize(type))) {
-            SlotConfigs.Add(new SlotConfig {
-                RuleId = SortController.DefaultId,
-            });
-        }
     }
 
     public List<SlotConfig> SlotConfigs { get; set; }

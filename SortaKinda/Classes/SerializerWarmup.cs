@@ -12,8 +12,8 @@ namespace SortaKinda.Classes;
 /// 插件載入時先在背景做掉，登入時就只剩真正的讀寫。
 /// </summary>
 /// <remarks>
-/// 只用 KamiLib 共用的序列化選項（執行緒安全），不讀寫檔。物品欄模組設定的預設建構子會讀遊戲的物品欄
-/// 排序資料，所以那兩個型別只取型別中繼資料（GetTypeInfo 不呼叫建構子），不建立實例。
+/// 只用 KamiLib 共用的序列化選項（執行緒安全），不讀寫檔。物品欄模組設定兩個型別只取型別中繼資料
+/// （GetTypeInfo 不呼叫建構子），不建立實例。
 /// 失敗或被取消都只影響第一次登入快慢，不影響功能。
 /// </remarks>
 public static class SerializerWarmup {
