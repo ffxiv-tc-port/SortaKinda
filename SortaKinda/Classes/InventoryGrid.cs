@@ -12,7 +12,6 @@ public class InventoryGrid {
         Config = config;
         Inventory = [];
 
-        // 補上的格子由模組在 LoadModule 結尾一起存檔，這裡不寫檔。
         var configuredCount = config.SlotConfigs.Count;
         var pageSize = InventoryController.GetInventoryPageSize(Type);
         foreach (var index in Enumerable.Range(0, pageSize)) {
@@ -25,7 +24,7 @@ public class InventoryGrid {
             Inventory.Add(new InventorySlot(Type, config.SlotConfigs[index], index));
         }
 
-        // 全新的預設設定是空清單、在這裡第一次補滿，不算「格數變多」。
+        // 補上的格子由 LoadModule 結尾存檔；全新預設是空清單，不算格數變多。
         if (configuredCount != 0 && configuredCount < pageSize) {
             Service.Log.Info($"Detected inventory size larger than current config for {type} ({configuredCount} -> {pageSize}), updating.");
         }
