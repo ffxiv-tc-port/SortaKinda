@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using KamiLib.Classes;
 using SortaKinda.Classes;
 
@@ -23,7 +25,42 @@ public static unsafe class InventorySorter {
         (*slotData, *itemData) = (*itemData, *slotData);
     }
 
-    public static void SortInventory(InventoryType type, params InventoryGrid[] grids) => HookSafety.ExecuteSafe(() => {
+    /// <summary>排序並回報條目表在排序前後有沒有不同（中途擲例外也照比，已換過的照算）。</summary>
+    public static bool SortInventory(InventoryType type, params InventoryGrid[] grids) {
+        var before = TrySnapshotEntries(grids);
+        SortInventoryCore(type, grids);
+        var after = TrySnapshotEntries(grids);
+
+        // 抄不到就當成有變更，照舊標記。
+        if (before is null || after is null) return true;
+
+        return !MemoryMarshal.AsBytes(before.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(after.AsSpan()));
+    }
+
+    // 整個條目逐位元組比（含未命名欄位）；同一幀內前後各抄一次，不保存指標。
+    // 失敗回 null 不擲：例外由排序本體的 ExecuteSafe 記錄。
+    private static ItemOrderModuleSorterItemEntry[]? TrySnapshotEntries(InventoryGrid[] grids) {
+        try {
+            var count = 0;
+            foreach (var grid in grids) count += grid.Inventory.Count;
+
+            var entries = new ItemOrderModuleSorterItemEntry[count];
+            var index = 0;
+            foreach (var grid in grids) {
+                foreach (var slot in grid.Inventory) {
+                    var entry = slot.ItemOrderEntry;
+                    entries[index++] = entry is null ? default : *entry;
+                }
+            }
+
+            return entries;
+        }
+        catch (Exception) {
+            return null;
+        }
+    }
+
+    private static void SortInventoryCore(InventoryType type, InventoryGrid[] grids) => HookSafety.ExecuteSafe(() => {
         var stopwatch = Stopwatch.StartNew();
         Service.Log.Debug($"Sorting Inventory: {type}");
 

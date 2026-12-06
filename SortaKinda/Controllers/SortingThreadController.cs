@@ -35,8 +35,15 @@ public unsafe class SortingThreadController : IDisposable {
 
         // Native inventory state is owned by the game/framework thread. Running sorts
         // concurrently can race both the game and other armoury sorting requests.
+        var anyChanged = false;
         foreach (var request in requests) {
-            InventorySorter.SortInventory(request.Type, request.Grids);
+            anyChanged |= InventorySorter.SortInventory(request.Type, request.Grids);
+        }
+
+        // 條目表沒變就不要讓遊戲把 ITEMODR 排進存檔。
+        if (!anyChanged) {
+            Service.Log.Verbose("Sorting changed nothing, ItemODR not marked.");
+            return;
         }
 
         Service.Framework.RunOnTick(() => {
