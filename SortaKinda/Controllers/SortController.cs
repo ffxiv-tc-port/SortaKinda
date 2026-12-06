@@ -52,7 +52,15 @@ public class SortController {
 
     public void Draw() => View?.Draw();
 
-    public SortingRule GetRule(string id) => RuleConfig.Rules.FirstOrDefault(rule => rule.Id == id) ?? RuleConfig.Rules[0];
+    // 每格每次查（設定視窗每幀、排序每條規則×每格）：迴圈不捕獲變數＝不配置；重複 Id 取第一個。
+    public SortingRule GetRule(string id) {
+        var rules = RuleConfig.Rules;
+        for (var index = 0; index < rules.Count; index++) {
+            if (rules[index] is { } rule && rule.Id == id) return rule;
+        }
+
+        return rules[0];
+    }
 
     private void EnsureDefaultRule() {
         if (RuleConfig.Rules.Count is 0) {

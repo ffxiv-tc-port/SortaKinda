@@ -32,11 +32,18 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
             },
             new() {
                 Active = () => AllowedItemTypes.Count != 0,
-                IsSlotAllowed = slot => AllowedItemTypes.Any(allowed => slot.ExdItem.ItemUICategory.RowId == allowed),
+                IsSlotAllowed = slot => AllowedItemTypes.Contains(slot.ExdItem.ItemUICategory.RowId),
             },
             new() {
                 Active = () => AllowedItemRarities.Count != 0,
-                IsSlotAllowed = slot => AllowedItemRarities.Any(allowed => slot.ExdItem.Rarity == (byte) allowed),
+                IsSlotAllowed = slot => {
+                    var rarity = slot.ExdItem.Rarity;
+                    foreach (var allowed in AllowedItemRarities) {
+                        if (rarity == (byte) allowed) return true;
+                    }
+
+                    return false;
+                },
             },
             new() {
                 Active = () => LevelFilter.Enable,
@@ -116,9 +123,22 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
         return -1;
     }
 
-    public bool IsItemSlotAllowed(InventorySlot slot) => InclusiveAnd ? 
-        filterRules.Any(rule => rule.Active() && rule.IsSlotAllowed(slot)) : 
-        filterRules.All(rule => !rule.Active() || rule.Active() && rule.IsSlotAllowed(slot));
+    // 排序時每條規則×每格都呼叫：用迴圈而不是捕獲 slot 的 LINQ，免得每次配置閉包。
+    public bool IsItemSlotAllowed(InventorySlot slot) {
+        if (InclusiveAnd) {
+            foreach (var rule in filterRules) {
+                if (rule.Active() && rule.IsSlotAllowed(slot)) return true;
+            }
+
+            return false;
+        }
+
+        foreach (var rule in filterRules) {
+            if (rule.Active() && !rule.IsSlotAllowed(slot)) return false;
+        }
+
+        return true;
+    }
 
     public bool CompareSlots(InventorySlot a, InventorySlot b) {
         var firstItem = a.ExdItem;
