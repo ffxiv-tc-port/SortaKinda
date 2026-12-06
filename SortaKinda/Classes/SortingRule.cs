@@ -160,12 +160,16 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
                 
                 // They are the same item
                 if (firstItem.RowId == secondItem.RowId) {
+                    var firstSlotItem = a.InventoryItem;
+                    var secondSlotItem = b.InventoryItem;
+                    if (firstSlotItem == null || secondSlotItem == null) return false;
+
                     // if left is not HQ, and right is HQ, swap
-                    if (!a.InventoryItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) && b.InventoryItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality)) {
+                    if (!firstSlotItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) && secondSlotItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality)) {
                         shouldSwap = true;
                     }
                     // else if left has lower quantity then right, swap
-                    else if (a.InventoryItem->Quantity < b.InventoryItem->Quantity) {
+                    else if (firstSlotItem->Quantity < secondSlotItem->Quantity) {
                         shouldSwap = true;
                     }
                 }
