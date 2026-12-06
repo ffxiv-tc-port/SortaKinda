@@ -168,8 +168,12 @@ public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
 
     protected virtual void Load() { }
 
-    public void InventoryChanged(params InventoryType[] changedInventories)
-        => Sort(changedInventories);
+    // 換角色時 IsLoggedIn 比 Login 事件早為真：沒載入就不排，免得用上一個角色的格子設定。
+    public void InventoryChanged(params InventoryType[] changedInventories) {
+        if (!IsLoaded) return;
+
+        Sort(changedInventories);
+    }
 
 
     protected abstract void Sort(params InventoryType[] inventories);

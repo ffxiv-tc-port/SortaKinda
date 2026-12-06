@@ -80,6 +80,8 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     }
     
     private void OnLogin() {
+        System.SortingThreadController.ClearPending();
+
         System.SystemConfig = LoadConfig();
         System.SystemConfig.UpdateCharacterData();
         SaveConfig();
@@ -92,6 +94,7 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
 
     private void OnLogout(int type, int code) {
         System.ModuleController.Unload();
+        System.SortingThreadController.ClearPending();
         lastJob = uint.MaxValue;
     }
 

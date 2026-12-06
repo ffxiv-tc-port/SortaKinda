@@ -17,6 +17,9 @@ public unsafe class SortingThreadController : IDisposable {
         pendingRequests.Clear();
     }
 
+    // 換角色時丟掉上一個角色排入、還沒執行的請求（格子物件屬於上一個角色）。
+    public void ClearPending() => pendingRequests.Clear();
+
     public void AddSortingTask(InventoryType type, params InventoryGrid[] grids) {
         if (disposed) return;
 
