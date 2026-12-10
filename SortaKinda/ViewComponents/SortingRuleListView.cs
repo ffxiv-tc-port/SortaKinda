@@ -72,6 +72,9 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
     private void DrawArrows(int index) {
         var rule = rules[index];
 
+        // 「未排序」列兩顆箭頭恆停用：透明占位讓圓鈕對齊。限第 0 列，透明的按鈕一定也是停用的。
+        using var unsortedPlaceholder = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 0.0f, index is 0 && rule.Id is SortController.DefaultId);
+
         using (var _ = ImRaii.Disabled(index is 0 || index == rules.Count - 1)) {
             if (ImGuiComponents.IconButton($"##DownButton{rule.Id}", FontAwesomeIcon.ArrowDown)) {
                 if (rules.Count > 1) {
@@ -109,13 +112,11 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
         ImGui.SameLine();
         ImGui.TextUnformatted(rule.Id is SortController.DefaultId ? "未排序" : rule.Name);
 
-        ImGui.BeginDisabled(rule.Id is SortController.DefaultId);
-        DrawDeleteButton(index);
-        ImGui.EndDisabled();
+        // 「未排序」不能刪除也不能設定，不畫按不下去的按鈕。
+        if (rule.Id is SortController.DefaultId) return;
 
-        ImGui.BeginDisabled(rule.Id is SortController.DefaultId);
+        DrawDeleteButton(index);
         DrawConfigButton(rule);
-        ImGui.EndDisabled();
     }
 
     private void DrawDeleteButton(int index) {
@@ -130,7 +131,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
         }
 
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
-            // 「未排序」那一列整顆按鈕在呼叫端的 BeginDisabled 裡，不把 Alpha 推回 1 說明框會跟著變淡。
+            // 說明框固定全亮：呼叫端若在停用區段內呼叫，不推回 1 會跟著變淡。
             using var tooltipAlpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 1.0f);
             ImGui.SetTooltip("按住 Shift + Ctrl 並點擊，即可刪除此規則");
         }
