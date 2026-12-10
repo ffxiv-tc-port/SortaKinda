@@ -64,6 +64,7 @@ public class ConfigurationWindow : Window {
     private void OpenConfigWindow(params string[] args) {
         switch (Service.ClientState) {
             case { IsLoggedIn: false }:
+                Service.ChatGui.PrintError("請先登入角色後再開啟 SortaKinda 設定。");
                 return;
 
             default:
