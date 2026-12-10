@@ -16,7 +16,7 @@ public class RuleConfigWindow : Window {
     private readonly List<SortingRule> ruleList;
     private readonly SortingRuleView view;
     private readonly SortingRule rule;
-    private static Vector2 FooterSize => ImGuiHelpers.ScaledVector2(0.0f, 30.0f);
+    private static Vector2 FooterSize => UiScale.Px(0.0f, 30.0f);
 
     // 只是 popup 的 ID（不會顯示），開啟與繪製必須用同一個字串。
     private const string AdvancedOptionsPopupId = "進階選項";
@@ -40,6 +40,7 @@ public class RuleConfigWindow : Window {
     }
 
     public override void PreDraw() {
+        SizeConstraints = UiScale.MinWindowSize(550.0f, 375.0f);
         base.PreDraw();
         StyleModelV1.DalamudStandard.Push();
     }
@@ -78,11 +79,11 @@ public class RuleConfigWindow : Window {
         DrawNameEdit();
         ImGui.SameLine();
         DrawDeleteButton();
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(UiScale.Px(5.0f, 5.0f));
     }
 
     private void DrawColorEdit() {
-        ImGui.SetCursorPos(ImGui.GetCursorPos() with { X = ImGui.GetContentRegionMax().X / 4.0f - ImGuiHelpers.GlobalScale * 70.0f + ImGui.GetStyle().ItemSpacing.X / 2.0f });
+        ImGui.SetCursorPos(ImGui.GetCursorPos() with { X = ImGui.GetContentRegionMax().X / 4.0f - UiScale.Px(70.0f) + ImGui.GetStyle().ItemSpacing.X / 2.0f });
         var imGuiColor = rule.Color;
         if (ImGui.ColorEdit4("##ColorConfig", ref imGuiColor, ImGuiColorEditFlags.NoInputs)) {
             rule.Color = imGuiColor;
@@ -101,7 +102,7 @@ public class RuleConfigWindow : Window {
     private void DrawDeleteButton() {
         using var disabled = ImRaii.Disabled(!(ImGui.GetIO().KeyShift && ImGui.GetIO().KeyCtrl));
         
-        if (ImGui.Button("刪除", ImGuiHelpers.ScaledVector2(100.0f, 23.0f))) {
+        if (ImGui.Button("刪除", UiScale.Px(100.0f, 23.0f))) {
             ruleList.Remove(rule);
             IsOpen = false;
         }
@@ -114,23 +115,23 @@ public class RuleConfigWindow : Window {
     }
 
     private void DrawFooter() {
-        var buttonSize = ImGuiHelpers.ScaledVector2(100.0f, 23.0f);
+        var buttonSize = UiScale.Px(100.0f, 23.0f);
 
         using var child = ImRaii.Child("##RuleConfigurationTabFooter", FooterSize - ImGui.GetStyle().FramePadding);
         if (!child) return;
 
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + UiScale.Px(3.0f));
         ImGui.TextColored(KnownColor.Gray.Vector(), rule.Id);
 
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - buttonSize.X * 2.0f - ImGui.GetStyle().ItemSpacing.X);
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - UiScale.Px(3.0f));
         if (ImGui.Button("儲存", buttonSize)) {
             System.ModuleController.Sort();
             System.SortController.SaveConfig();
         }
 
         ImGui.SameLine();
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - UiScale.Px(3.0f));
         if (ImGui.Button("儲存並關閉", buttonSize)) {
             System.ModuleController.Sort();
             System.SortController.SaveConfig();

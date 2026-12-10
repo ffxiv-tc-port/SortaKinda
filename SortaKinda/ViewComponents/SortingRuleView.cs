@@ -72,7 +72,7 @@ public class ItemTypeFilterTab(SortingRule rule) : IOneColumnRuleConfigurationTa
     private void DrawFilteredNames() {
         UserRegex? removalRegex = null;
 
-        using var child = ImRaii.Child("##NameFilterChild", ImGuiHelpers.ScaledVector2(0.0f, -50.0f));
+        using var child = ImRaii.Child("##NameFilterChild", UiScale.Px(0.0f, -50.0f));
         if (!child) return;
         
         if (SortingRule.AllowedNameRegexes.Count is 0) {
@@ -93,7 +93,7 @@ public class ItemTypeFilterTab(SortingRule rule) : IOneColumnRuleConfigurationTa
     }
 
     private void DrawAddItemNameInput() {
-        var buttonSize = ImGuiHelpers.ScaledVector2(25.0f, 23.0f);
+        var buttonSize = UiScale.Px(25.0f, 23.0f);
 
         if (setNameFocus || ImGui.IsWindowAppearing()) {
             ImGui.SetKeyboardFocusHere();
@@ -131,7 +131,7 @@ public class ItemTypeFilterTab(SortingRule rule) : IOneColumnRuleConfigurationTa
     private void DrawSelectedTypes() {
         uint? removalEntry = null;
 
-        using var itemFilterChild = ImRaii.Child("##ItemFilterChild", ImGuiHelpers.ScaledVector2(0.0f, -30.0f));
+        using var itemFilterChild = ImRaii.Child("##ItemFilterChild", UiScale.Px(0.0f, -30.0f));
         if (!itemFilterChild) return;
         
         if (SortingRule.AllowedItemTypes.Count is 0) {
@@ -147,8 +147,8 @@ public class ItemTypeFilterTab(SortingRule rule) : IOneColumnRuleConfigurationTa
             }
 
             ImGui.SameLine();
-            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 1.0f * ImGuiHelpers.GlobalScale);
-            ImGui.Image(iconTexture.GetWrapOrEmpty().Handle, ImGuiHelpers.ScaledVector2(20.0f, 20.0f));
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + UiScale.Px(1.0f));
+            ImGui.Image(iconTexture.GetWrapOrEmpty().Handle, UiScale.Px(20.0f, 20.0f));
 
             ImGui.SameLine();
             ImGui.TextUnformatted(entryName.ExtractText());
@@ -236,7 +236,7 @@ public class SortOrderTab(SortingRule rule) : ITwoColumnRuleConfigurationTab {
         var sortDirection = SortingRule.Direction;
         DrawRadioEnum(ref sortDirection);
 
-        ImGuiHelpers.ScaledDummy(8.0f);
+        ImGui.Dummy(UiScale.Px(8.0f, 8.0f));
         ImGui.Text("物品欄填入方向");
         ImGuiComponents.HelpMarker("頂端：物品移至左上方欄位\n底端：物品移至右下方欄位");
         var fillMode = SortingRule.FillMode;

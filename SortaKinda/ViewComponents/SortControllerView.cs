@@ -28,10 +28,10 @@ public class SortControllerView(SortController sortingController) {
     }
 
     private void DrawHeader() {
-        var importExportButtonSize = ImGuiHelpers.ScaledVector2(23.0f, 23.0f);
-        var sortButtonSize = ImGuiHelpers.ScaledVector2(100.0f, 23.0f);
+        var importExportButtonSize = UiScale.Px(23.0f, 23.0f);
+        var sortButtonSize = UiScale.Px(100.0f, 23.0f);
 
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + UiScale.Px(3.0f));
         ImGui.TextUnformatted("排序規則");
 
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - importExportButtonSize.X * 3.0f - sortButtonSize.X - ImGui.GetStyle().ItemSpacing.X * 3.0f);

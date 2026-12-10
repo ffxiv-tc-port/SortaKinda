@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using KamiLib.Classes;
 using KamiLib.Window;
+using SortaKinda.Classes;
 
 namespace SortaKinda.Windows;
 
@@ -22,6 +23,11 @@ public class TutorialWindow : Window {
         ]);
     }
 
+    public override void PreDraw() {
+        SizeConstraints = UiScale.MinWindowSize(640.0f, 425.0f);
+        base.PreDraw();
+    }
+
     protected override void DrawContents() 
         => tabBar.Draw();
 
@@ -35,7 +41,7 @@ public class TutorialAboutTab : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -58,7 +64,7 @@ public class TutorialSortingRules : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -82,7 +88,7 @@ public class TutorialConfiguringInventory : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -107,7 +113,7 @@ public class TutorialAdvancedSorting : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         

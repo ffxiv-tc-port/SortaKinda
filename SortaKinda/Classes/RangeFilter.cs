@@ -28,7 +28,7 @@ public class RangeFilter(string label, int minValue, int maxValue) {
         ImGui.SetNextItemWidth(ImGui.GetContentRegionMax().X / 3.0f);
         ImGui.InputInt($"##Maximum{Label}", ref MaxValue, 0, 0);
 
-        ImGuiHelpers.ScaledDummy(8.0f);
+        ImGui.Dummy(UiScale.Px(8.0f, 8.0f));
     }
 
     public bool IsItemSlotAllowed(uint? itemSlotValue) 

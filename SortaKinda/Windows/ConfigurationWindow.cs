@@ -7,6 +7,7 @@ using KamiLib.Classes;
 using KamiLib.CommandManager;
 using KamiLib.Configuration;
 using KamiLib.Window;
+using SortaKinda.Classes;
 using SortaKinda.Controllers;
 using SortaKinda.Modules;
 using SortaKinda.ViewComponents;
@@ -45,6 +46,7 @@ public class ConfigurationWindow : Window {
         => Service.ClientState is { IsLoggedIn: true };
 
     public override void PreDraw() {
+        SizeConstraints = UiScale.FixedWindowSize(840.0f, 636.0f);
         base.PreDraw();
         StyleModelV1.DalamudStandard.Push();
     }

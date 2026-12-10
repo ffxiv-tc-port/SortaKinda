@@ -19,7 +19,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
 
     public void Draw() {
         var region = ImGui.GetContentRegionAvail();
-        var negativeOffset = new Vector2(0.0f, 23.0f * ImGuiHelpers.GlobalScale + ImGui.GetStyle().ItemSpacing.Y + 1.0f);
+        var negativeOffset = new Vector2(0.0f, UiScale.Px(23.0f) + ImGui.GetStyle().ItemSpacing.Y + 1.0f);
         deletionRuleId = null;
 
         using (var ruleList = ImRaii.Child("RuleListChild", region - negativeOffset)) {
@@ -48,7 +48,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
     }
 
     private void AddNewRuleButton() {
-        if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Plus, "AddNewRuleButton", ImGui.GetContentRegionAvail() with { Y = 23.0f * ImGuiHelpers.GlobalScale })) {
+        if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Plus, "AddNewRuleButton", ImGui.GetContentRegionAvail() with { Y = UiScale.Px(23.0f) })) {
             var newRule = new SortingRule {
                 Color = GetRandomColor(),
                 Id = Guid.NewGuid().ToString("N"),
@@ -119,7 +119,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
     }
 
     private void DrawDeleteButton(int index) {
-        var buttonSize = ImGuiHelpers.ScaledVector2(23.0f, 23.0f);
+        var buttonSize = UiScale.Px(23.0f, 23.0f);
 
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - buttonSize.X * 2.0f - ImGui.GetStyle().ItemSpacing.X);
 
@@ -137,7 +137,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
     }
 
     private void DrawConfigButton(SortingRule rule) {
-        var buttonSize = ImGuiHelpers.ScaledVector2(23.0f, 23.0f);
+        var buttonSize = UiScale.Px(23.0f, 23.0f);
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - buttonSize.X);
 
         if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Cog, rule.Id, buttonSize)) {
