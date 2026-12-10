@@ -39,7 +39,7 @@ public class SortingRuleTooltipView(SortingRule sortingRule) {
             sortingRule.AllowedNameRegexes.Count > 0 ? string.Join(", ", sortingRule.AllowedNameRegexes.Select(regex => @$"""{regex.Text}""")) : string.Empty,
             sortingRule.AllowedItemRarities.Count > 0 ? string.Join(", ", sortingRule.AllowedItemRarities.Select(rarity => rarity.GetDescription())) : string.Empty,
             sortingRule.ItemLevelFilter.Enable ? $"品級 {sortingRule.ItemLevelFilter.MinValue} → {sortingRule.ItemLevelFilter.MaxValue}" : string.Empty,
-            sortingRule.VendorPriceFilter.Enable ? $"{sortingRule.VendorPriceFilter.MinValue} 金幣 → {sortingRule.VendorPriceFilter.MaxValue} 金幣" : string.Empty,
+            sortingRule.VendorPriceFilter.Enable ? $"{sortingRule.VendorPriceFilter.MinValue} Gil → {sortingRule.VendorPriceFilter.MaxValue} Gil" : string.Empty,
             sortingRule.LevelFilter.Enable ? $"等級 {sortingRule.LevelFilter.MinValue} → {sortingRule.LevelFilter.MaxValue}" : string.Empty,
         };
 
