@@ -21,10 +21,11 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
             new() {
                 Active = () => AllowedNameRegexes.Count != 0,
                 IsSlotAllowed = slot => {
+                    if (slot is not { ExdItem: { RowId: not 0 } item }) return false;
+
+                    var itemName = GetItemName(item);
                     foreach (var allowedRegex in AllowedNameRegexes) {
-                        if (slot is { ExdItem: { Name: var itemName, RowId: not 0 } }) {
-                            if (allowedRegex.Match(itemName.ExtractText())) return true;
-                        }
+                        if (allowedRegex.Match(itemName)) return true;
                     }
 
                     return false;
@@ -32,11 +33,18 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
             },
             new() {
                 Active = () => AllowedItemTypes.Count != 0,
-                IsSlotAllowed = slot => AllowedItemTypes.Any(allowed => slot.ExdItem.ItemUICategory.RowId == allowed),
+                IsSlotAllowed = slot => AllowedItemTypes.Contains(slot.ExdItem.ItemUICategory.RowId),
             },
             new() {
                 Active = () => AllowedItemRarities.Count != 0,
-                IsSlotAllowed = slot => AllowedItemRarities.Any(allowed => slot.ExdItem.Rarity == (byte) allowed),
+                IsSlotAllowed = slot => {
+                    var rarity = slot.ExdItem.Rarity;
+                    foreach (var allowed in AllowedItemRarities) {
+                        if (rarity == (byte) allowed) return true;
+                    }
+
+                    return false;
+                },
             },
             new() {
                 Active = () => LevelFilter.Enable,
@@ -91,7 +99,35 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
     public SortOrderDirection Direction { get; set; } = SortOrderDirection.Ascending;
     public FillMode FillMode { get; set; } = FillMode.Top;
     public SortOrderMode SortMode { get; set; } = SortOrderMode.Alphabetically;
+
+    // 舊設定檔沒有這個鍵＝空清單＝排序與加入此功能前相同。
+    // 讀檔時 null 清單與 null 項目在這裡丟掉，比較器與介面因此不判 null。
+    public List<AdditionalSortRule> AdditionalSortRules {
+        get => additionalSortRules;
+        set => additionalSortRules = value is null ? [] : value.FindAll(static tier => tier is not null);
+    }
+    private List<AdditionalSortRule> additionalSortRules = [];
+
     public bool InclusiveAnd = false;
+
+    /// <summary>讀檔後呼叫一次：是 null 的欄位換成新規則的預設值，其餘不動。</summary>
+    public void FillMissing() {
+        var defaults = new SortingRule();
+
+        Id ??= Guid.NewGuid().ToString("N");
+        Name ??= defaults.Name;
+        AllowedNameRegexes ??= defaults.AllowedNameRegexes;
+        AllowedItemTypes ??= defaults.AllowedItemTypes;
+        AllowedItemRarities ??= defaults.AllowedItemRarities;
+        LevelFilter ??= defaults.LevelFilter;
+        ItemLevelFilter ??= defaults.ItemLevelFilter;
+        VendorPriceFilter ??= defaults.VendorPriceFilter;
+        UntradableFilter ??= defaults.UntradableFilter;
+        UniqueFilter ??= defaults.UniqueFilter;
+        CollectableFilter ??= defaults.CollectableFilter;
+        DyeableFilter ??= defaults.DyeableFilter;
+        RepairableFilter ??= defaults.RepairableFilter;
+    }
 
     public void ShowTooltip() {
         view.Draw();
@@ -102,14 +138,27 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
         if (y is null) return 0;
         if (x.ExdItem.RowId is 0) return 0;
         if (y.ExdItem.RowId is 0) return 0;
-        if (IsFilterMatch(x.ExdItem, y.ExdItem)) return 0;
+        if (IsSortModeChainMatch(x.ExdItem, y.ExdItem)) return 0;
         if (CompareSlots(x, y)) return 1;
         return -1;
     }
 
-    public bool IsItemSlotAllowed(InventorySlot slot) => InclusiveAnd ? 
-        filterRules.Any(rule => rule.Active() && rule.IsSlotAllowed(slot)) : 
-        filterRules.All(rule => !rule.Active() || rule.Active() && rule.IsSlotAllowed(slot));
+    // 排序時每條規則×每格都呼叫：用迴圈而不是捕獲 slot 的 LINQ，免得每次配置閉包。
+    public bool IsItemSlotAllowed(InventorySlot slot) {
+        if (InclusiveAnd) {
+            foreach (var rule in filterRules) {
+                if (rule.Active() && rule.IsSlotAllowed(slot)) return true;
+            }
+
+            return false;
+        }
+
+        foreach (var rule in filterRules) {
+            if (rule.Active() && !rule.IsSlotAllowed(slot)) return false;
+        }
+
+        return true;
+    }
 
     public bool CompareSlots(InventorySlot a, InventorySlot b) {
         var firstItem = a.ExdItem;
@@ -131,22 +180,22 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
                 
                 // They are the same item
                 if (firstItem.RowId == secondItem.RowId) {
+                    var firstSlotItem = a.InventoryItem;
+                    var secondSlotItem = b.InventoryItem;
+                    if (firstSlotItem == null || secondSlotItem == null) return false;
+
                     // if left is not HQ, and right is HQ, swap
-                    if (!a.InventoryItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) && b.InventoryItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality)) {
+                    if (!firstSlotItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) && secondSlotItem->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality)) {
                         shouldSwap = true;
                     }
                     // else if left has lower quantity then right, swap
-                    else if (a.InventoryItem->Quantity < b.InventoryItem->Quantity) {
+                    else if (firstSlotItem->Quantity < secondSlotItem->Quantity) {
                         shouldSwap = true;
                     }
                 }
-                // else if they match according to the default filter, fallback to alphabetical
-                else if (IsFilterMatch(firstItem, secondItem)) {
-                    shouldSwap = ShouldSwap(firstItem, secondItem, SortOrderMode.Alphabetically);
-                }
-                // else they are not the same item, and the filter result doesn't match
+                // else they are not the same item: each sort tier applies its own direction
                 else {
-                    shouldSwap = ShouldSwap(firstItem, secondItem, SortMode);
+                    return ShouldSwapBySortChain(firstItem, secondItem);
                 }
                 
                 return Direction is SortOrderDirection.Descending ? !shouldSwap : shouldSwap;
@@ -156,10 +205,53 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
         }
     }
     
-    private bool IsFilterMatch(Item firstItem, Item secondItem) => SortMode switch {
+    // 第一層是 SortMode／Direction，之後依序是 AdditionalSortRules；全部相同時照舊依名稱、方向跟第一層。
+    private bool ShouldSwapBySortChain(Item firstItem, Item secondItem) {
+        if (!IsSortMatch(firstItem, secondItem, SortMode)) {
+            return ApplyDirection(ShouldSwap(firstItem, secondItem, SortMode), Direction);
+        }
+
+        foreach (var sortRule in AdditionalSortRules) {
+            if (IsSortMatch(firstItem, secondItem, sortRule.Mode)) continue;
+
+            return ApplyDirection(ShouldSwap(firstItem, secondItem, sortRule.Mode), sortRule.Direction);
+        }
+
+        return ApplyDirection(ShouldSwap(firstItem, secondItem, SortOrderMode.Alphabetically), Direction);
+    }
+
+    private bool IsSortModeChainMatch(Item firstItem, Item secondItem) {
+        if (!IsSortMatch(firstItem, secondItem, SortMode)) return false;
+
+        foreach (var sortRule in AdditionalSortRules) {
+            if (!IsSortMatch(firstItem, secondItem, sortRule.Mode)) return false;
+        }
+
+        return true;
+    }
+
+    // 排序時每格×每條名稱規則、每次名稱比較都要名稱，ExtractText 每次都配置新字串，所以依 RowId 快取。
+    // 值不會變：Item 表在遊戲行程內不變，GetExcelSheet<Item>() 不帶語言＝固定用用戶端語言；插件重載就重建。
+    // 只在框架執行緒呼叫（排序只在 Framework.Update 跑），所以不加鎖。
+    private static Dictionary<uint, string>? itemNames;
+
+    private static string GetItemName(Item item) {
+        var names = itemNames ??= new Dictionary<uint, string>();
+        var rowId = item.RowId;
+        if (!names.TryGetValue(rowId, out var name)) {
+            names[rowId] = name = item.Name.ExtractText();
+        }
+
+        return name;
+    }
+
+    private static bool ApplyDirection(bool shouldSwap, SortOrderDirection direction)
+        => direction is SortOrderDirection.Descending ? !shouldSwap : shouldSwap;
+
+    private static bool IsSortMatch(Item firstItem, Item secondItem, SortOrderMode sortMode) => sortMode switch {
         SortOrderMode.ItemId => firstItem.RowId == secondItem.RowId,
         SortOrderMode.ItemLevel => firstItem.LevelItem.RowId == secondItem.LevelItem.RowId,
-        SortOrderMode.Alphabetically => string.Equals(firstItem.Name.ExtractText(), secondItem.Name.ExtractText(), StringComparison.OrdinalIgnoreCase),
+        SortOrderMode.Alphabetically => string.Equals(GetItemName(firstItem), GetItemName(secondItem), StringComparison.OrdinalIgnoreCase),
         SortOrderMode.SellPrice => firstItem.PriceLow == secondItem.PriceLow,
         SortOrderMode.Rarity => firstItem.Rarity == secondItem.Rarity,
         SortOrderMode.ItemType => firstItem.ItemUICategory.RowId == secondItem.ItemUICategory.RowId,
@@ -170,7 +262,7 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
     private static bool ShouldSwap(Item firstItem, Item secondItem, SortOrderMode sortMode) => sortMode switch {
         SortOrderMode.ItemId => firstItem.RowId > secondItem.RowId,
         SortOrderMode.ItemLevel => firstItem.LevelItem.RowId > secondItem.LevelItem.RowId,
-        SortOrderMode.Alphabetically => string.Compare(firstItem.Name.ExtractText(), secondItem.Name.ExtractText(), StringComparison.OrdinalIgnoreCase) > 0,
+        SortOrderMode.Alphabetically => string.Compare(GetItemName(firstItem), GetItemName(secondItem), StringComparison.OrdinalIgnoreCase) > 0,
         SortOrderMode.SellPrice => firstItem.PriceLow > secondItem.PriceLow,
         SortOrderMode.Rarity => firstItem.Rarity > secondItem.Rarity,
         SortOrderMode.ItemType => ShouldSwapItemUiCategory(firstItem, secondItem),
@@ -254,4 +346,10 @@ public class SortingFilter {
     public required Func<bool> Active { get; init; }
     
     public required Func<InventorySlot, bool> IsSlotAllowed { get; init; }
+}
+
+// 欄位名與上游 MidoriKami/SortaKinda 2.2.x 相同，匯入上游匯出的規則代碼時才讀得到。
+public class AdditionalSortRule {
+    public SortOrderMode Mode { get; set; } = SortOrderMode.ItemId;
+    public SortOrderDirection Direction { get; set; } = SortOrderDirection.Ascending;
 }

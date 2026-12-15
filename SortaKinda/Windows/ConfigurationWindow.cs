@@ -7,6 +7,7 @@ using KamiLib.Classes;
 using KamiLib.CommandManager;
 using KamiLib.Configuration;
 using KamiLib.Window;
+using SortaKinda.Classes;
 using SortaKinda.Controllers;
 using SortaKinda.Modules;
 using SortaKinda.ViewComponents;
@@ -44,20 +45,26 @@ public class ConfigurationWindow : Window {
     public override bool DrawConditions()
         => Service.ClientState is { IsLoggedIn: true };
 
-    public override void PreDraw() 
-        => StyleModelV1.DalamudStandard.Push();
+    public override void PreDraw() {
+        SizeConstraints = UiScale.FixedWindowSize(840.0f, 636.0f);
+        base.PreDraw();
+        StyleModelV1.DalamudStandard.Push();
+    }
 
     protected override void DrawContents() {
         tabBar.Draw();
         areaPaintController.Draw();
     }
 
-    public override void PostDraw() 
-        => StyleModelV1.DalamudStandard.Pop();
+    public override void PostDraw() {
+        StyleModelV1.DalamudStandard.Pop();
+        base.PostDraw();
+    }
 
     private void OpenConfigWindow(params string[] args) {
         switch (Service.ClientState) {
             case { IsLoggedIn: false }:
+                Service.ChatGui.PrintError("請先登入角色後再開啟 SortaKinda 設定。");
                 return;
 
             default:

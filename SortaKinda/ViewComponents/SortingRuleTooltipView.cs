@@ -27,7 +27,7 @@ public class SortingRuleTooltipView(SortingRule sortingRule) {
             var itemFiltersString = GetAllowedItemsString();
 
             ImGui.TextColored(KnownColor.Gray.Vector(), itemFiltersString.IsNullOrEmpty() ? "任何物品" : itemFiltersString);
-            ImGui.TextColored(KnownColor.Gray.Vector(), sortingRule.SortMode.GetDescription());
+            ImGui.TextColored(KnownColor.Gray.Vector(), GetSortOrderString());
         }
 
         ImGui.EndTooltip();
@@ -39,12 +39,21 @@ public class SortingRuleTooltipView(SortingRule sortingRule) {
             sortingRule.AllowedNameRegexes.Count > 0 ? string.Join(", ", sortingRule.AllowedNameRegexes.Select(regex => @$"""{regex.Text}""")) : string.Empty,
             sortingRule.AllowedItemRarities.Count > 0 ? string.Join(", ", sortingRule.AllowedItemRarities.Select(rarity => rarity.GetDescription())) : string.Empty,
             sortingRule.ItemLevelFilter.Enable ? $"品級 {sortingRule.ItemLevelFilter.MinValue} → {sortingRule.ItemLevelFilter.MaxValue}" : string.Empty,
-            sortingRule.VendorPriceFilter.Enable ? $"{sortingRule.VendorPriceFilter.MinValue} 金幣 → {sortingRule.VendorPriceFilter.MaxValue} 金幣" : string.Empty,
+            sortingRule.VendorPriceFilter.Enable ? $"{sortingRule.VendorPriceFilter.MinValue} Gil → {sortingRule.VendorPriceFilter.MaxValue} Gil" : string.Empty,
             sortingRule.LevelFilter.Enable ? $"等級 {sortingRule.LevelFilter.MinValue} → {sortingRule.LevelFilter.MaxValue}" : string.Empty,
         };
 
         return string.Join("\n", strings
             .Where(eachString => !eachString.IsNullOrEmpty())
             .Select(eachString => eachString[..Math.Min(eachString.Length, 55)]));
+    }
+
+    // 沒有次要排序條件時維持原本只顯示第一層依據的寫法。
+    private string GetSortOrderString() {
+        if (sortingRule.AdditionalSortRules.Count is 0) return sortingRule.SortMode.GetDescription();
+
+        return string.Join(" → ", sortingRule.AdditionalSortRules
+            .Select(tier => $"{tier.Mode.GetDescription()}（{tier.Direction.GetDescription()}）")
+            .Prepend($"{sortingRule.SortMode.GetDescription()}（{sortingRule.Direction.GetDescription()}）"));
     }
 }

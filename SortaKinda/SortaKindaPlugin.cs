@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Inventory.InventoryEventArgTypes;
 using Dalamud.Plugin;
@@ -18,6 +20,7 @@ namespace SortaKinda;
 public sealed class SortaKindaPlugin : IDalamudPlugin {
     private uint lastJob = uint.MaxValue;
     private DateTime lastSortCommand = DateTime.MinValue;
+    private readonly CancellationTokenSource serializerWarmupCancel = new();
     
     public SortaKindaPlugin(IDalamudPluginInterface pluginInterface) {
         pluginInterface.Create<Service>();
@@ -36,11 +39,15 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         });
         
         System.WindowManager.AddWindow(new ConfigurationWindow(), WindowFlags.IsConfigWindow);
-        
-        if (Service.ClientState is { IsLoggedIn: true }) {
-            Service.Framework.RunOnFrameworkThread(OnLogin);
+
+        var loggedInAtLoad = Service.ClientState is { IsLoggedIn: true };
+
+        // 已登入時緊接著就在框架執行緒上做登入處理，暖身來不及先跑完，只會跟它搶 JIT 與 CPU。
+        if (!loggedInAtLoad) {
+            var warmupToken = serializerWarmupCancel.Token;
+            Task.Run(() => SerializerWarmup.Run(warmupToken), warmupToken);
         }
-        
+
         System.AddonControllers = new AddonControllers();
         
         Service.ClientState.Login += OnLogin;
@@ -48,9 +55,16 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         Service.Framework.Update += OnUpdate;
         Service.ClientState.TerritoryChanged += OnZoneChange;
         Service.GameInventory.InventoryChanged += OnInventoryChanged;
+
+        // 放最後：登入處理不和建構子後半同時跑。
+        if (loggedInAtLoad) {
+            Service.Framework.RunOnFrameworkThread(OnLogin);
+        }
     }
 
     public void Dispose() {
+        serializerWarmupCancel.Cancel();
+
         Service.ClientState.Login -= OnLogin;
         Service.ClientState.Logout -= OnLogout;
         Service.Framework.Update -= OnUpdate;
@@ -66,6 +80,8 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     }
     
     private void OnLogin() {
+        System.SortingThreadController.ClearPending();
+
         System.SystemConfig = LoadConfig();
         System.SystemConfig.UpdateCharacterData();
         SaveConfig();
@@ -73,17 +89,21 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         System.SortController.Load();
         System.ModuleController.Load();
 
-        if (System.SystemConfig.SortOnLogin) System.ModuleController.Sort();
+        if (System.SystemConfig.SortOnLogin) {
+            System.ModuleController.Sort();
+            System.SortingThreadController.DeferPendingToLoginQueue();
+        }
     }
 
     private void OnLogout(int type, int code) {
         System.ModuleController.Unload();
+        System.SortingThreadController.ClearPending();
         lastJob = uint.MaxValue;
     }
 
     private void OnUpdate(IFramework framework) {
         if (Service.ClientState is { IsLoggedIn: false }) return;
-        if (Service.ClientState is not { LocalPlayer.ClassJob.RowId: var classJobId }) return;
+        if (Service.ObjectTable is not { LocalPlayer.ClassJob.RowId: var classJobId }) return;
         
         // Don't update modules if the Retainer transfer window is open
         if (Service.GameGui.GetAddonByName("RetainerItemTransferProgress") != nint.Zero) return;
@@ -111,14 +131,25 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         => System.ModuleController.InventoryChanged(events);
 
     private void SortCommand(params string[] args) {
+        if (!Service.ClientState.IsLoggedIn) {
+            Service.ChatGui.PrintError("請先登入角色後再執行排序。");
+            return;
+        }
+
         var timeSinceLastSort = DateTime.UtcNow - lastSortCommand;
         
         if (timeSinceLastSort.TotalSeconds > 10) {
             System.ModuleController.Sort();
+            if (!System.SortingThreadController.HasPendingRequests) {
+                Service.ChatGui.PrintError("沒有可執行的排序。請用 /sortakinda 開啟設定，將排序規則套用到格子，或勾選「重新排列未排序物品」。若已完成設定，請等待物品欄載入後再試。");
+                return;
+            }
+
             lastSortCommand = DateTime.UtcNow;
+            Service.ChatGui.Print("[SortaKinda] 已排入排序佇列。");
         }
         else {
-            Service.ChatGui.PrintError($"距離上次排序時間太短，請在 {10 - timeSinceLastSort.Seconds} 秒後再試。");
+            Service.ChatGui.PrintError($"距離上次排序時間太短，請在 {Math.Ceiling(10 - timeSinceLastSort.TotalSeconds)} 秒後再試。");
         }
     }
     
@@ -140,8 +171,8 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     }
 
     private static SystemConfig LoadConfig() 
-        => Service.PluginInterface.LoadCharacterFile<SystemConfig>(Service.ClientState.LocalContentId, "System.config.json");
+        => Service.PluginInterface.LoadCharacterFile<SystemConfig>(Service.PlayerState.ContentId, "System.config.json", () => new SystemConfig());
 
     private static void SaveConfig()
-        => Service.PluginInterface.SaveCharacterFile(Service.ClientState.LocalContentId, "System.config.json", System.SystemConfig);
+        => Service.PluginInterface.SaveCharacterFile(Service.PlayerState.ContentId, "System.config.json", System.SystemConfig);
 }

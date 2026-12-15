@@ -45,6 +45,7 @@ public class SortController {
 
     public void Load() {
         RuleConfig = LoadConfig();
+        FillMissingRuleData();
 
         View = new SortControllerView(this);
         EnsureDefaultRule();
@@ -52,7 +53,25 @@ public class SortController {
 
     public void Draw() => View?.Draw();
 
-    public SortingRule GetRule(string id) => RuleConfig.Rules.FirstOrDefault(rule => rule.Id == id) ?? RuleConfig.Rules[0];
+    // 每格每次查（設定視窗每幀、排序每條規則×每格）：迴圈不捕獲變數＝不配置；重複 Id 取第一個。
+    public SortingRule GetRule(string id) {
+        var rules = RuleConfig.Rules;
+        for (var index = 0; index < rules.Count; index++) {
+            if (rules[index].Id == id) return rules[index];
+        }
+
+        return rules[0];
+    }
+
+    // 規則檔裡明寫 null 的清單、規則、篩選欄位在這裡一次補好；之後排序與介面讀規則都不判 null。
+    private void FillMissingRuleData() {
+        RuleConfig.Rules ??= [];
+        RuleConfig.Rules.RemoveAll(static rule => rule is null);
+
+        foreach (var rule in RuleConfig.Rules) {
+            rule.FillMissing();
+        }
+    }
 
     private void EnsureDefaultRule() {
         if (RuleConfig.Rules.Count is 0) {
@@ -65,8 +84,8 @@ public class SortController {
     }
     
     private SortingRuleConfig LoadConfig()
-        => Service.PluginInterface.LoadCharacterFile<SortingRuleConfig>(Service.ClientState.LocalContentId, "SortingRules.config.json");
+        => Service.PluginInterface.LoadCharacterFile<SortingRuleConfig>(Service.PlayerState.ContentId, "SortingRules.config.json", () => new SortingRuleConfig());
 
     public void SaveConfig() 
-        => Service.PluginInterface.SaveCharacterFile(Service.ClientState.LocalContentId, "SortingRules.config.json", RuleConfig);
+        => Service.PluginInterface.SaveCharacterFile(Service.PlayerState.ContentId, "SortingRules.config.json", RuleConfig);
 }

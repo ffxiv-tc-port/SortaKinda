@@ -19,7 +19,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
 
     public void Draw() {
         var region = ImGui.GetContentRegionAvail();
-        var negativeOffset = new Vector2(0.0f, 23.0f * ImGuiHelpers.GlobalScale + ImGui.GetStyle().ItemSpacing.Y + 1.0f);
+        var negativeOffset = new Vector2(0.0f, UiScale.Px(23.0f) + ImGui.GetStyle().ItemSpacing.Y + 1.0f);
         deletionRuleId = null;
 
         using (var ruleList = ImRaii.Child("RuleListChild", region - negativeOffset)) {
@@ -48,7 +48,7 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
     }
 
     private void AddNewRuleButton() {
-        if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Plus, "AddNewRuleButton", ImGui.GetContentRegionAvail() with { Y = 23.0f * ImGuiHelpers.GlobalScale })) {
+        if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Plus, "AddNewRuleButton", ImGui.GetContentRegionAvail() with { Y = UiScale.Px(23.0f) })) {
             var newRule = new SortingRule {
                 Color = GetRandomColor(),
                 Id = Guid.NewGuid().ToString("N"),
@@ -71,6 +71,9 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
 
     private void DrawArrows(int index) {
         var rule = rules[index];
+
+        // 「未排序」列兩顆箭頭恆停用：透明占位讓圓鈕對齊。限第 0 列，透明的按鈕一定也是停用的。
+        using var unsortedPlaceholder = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 0.0f, index is 0 && rule.Id is SortController.DefaultId);
 
         using (var _ = ImRaii.Disabled(index is 0 || index == rules.Count - 1)) {
             if (ImGuiComponents.IconButton($"##DownButton{rule.Id}", FontAwesomeIcon.ArrowDown)) {
@@ -109,17 +112,15 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
         ImGui.SameLine();
         ImGui.TextUnformatted(rule.Id is SortController.DefaultId ? "未排序" : rule.Name);
 
-        ImGui.BeginDisabled(rule.Id is SortController.DefaultId);
-        DrawDeleteButton(index);
-        ImGui.EndDisabled();
+        // 「未排序」不能刪除也不能設定，不畫按不下去的按鈕。
+        if (rule.Id is SortController.DefaultId) return;
 
-        ImGui.BeginDisabled(rule.Id is SortController.DefaultId);
+        DrawDeleteButton(index);
         DrawConfigButton(rule);
-        ImGui.EndDisabled();
     }
 
     private void DrawDeleteButton(int index) {
-        var buttonSize = ImGuiHelpers.ScaledVector2(23.0f, 23.0f);
+        var buttonSize = UiScale.Px(23.0f, 23.0f);
 
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - buttonSize.X * 2.0f - ImGui.GetStyle().ItemSpacing.X);
 
@@ -130,12 +131,14 @@ public class SortingRuleListView(SortController sortController, List<SortingRule
         }
 
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+            // 說明框固定全亮：呼叫端若在停用區段內呼叫，不推回 1 會跟著變淡。
+            using var tooltipAlpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, 1.0f);
             ImGui.SetTooltip("按住 Shift + Ctrl 並點擊，即可刪除此規則");
         }
     }
 
     private void DrawConfigButton(SortingRule rule) {
-        var buttonSize = ImGuiHelpers.ScaledVector2(23.0f, 23.0f);
+        var buttonSize = UiScale.Px(23.0f, 23.0f);
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - buttonSize.X);
 
         if (ImGuiTweaks.IconButtonWithSize(Service.PluginInterface.UiBuilder.IconFontFixedWidthHandle, FontAwesomeIcon.Cog, rule.Id, buttonSize)) {

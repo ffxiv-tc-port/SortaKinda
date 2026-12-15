@@ -1,7 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
+using System.IO;
 using System.Linq;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using KamiLib.Configuration;
@@ -11,14 +15,10 @@ using SortaKinda.Controllers;
 namespace SortaKinda.Modules;
 
 public class InventoryConfig {
+    // 不讀遊戲每頁格數（可能不在框架執行緒）；InventoryGrid 載入時補滿。
     public InventoryConfig(InventoryType type) {
         Type = type;
         SlotConfigs = [];
-        foreach (var _ in Enumerable.Range(0, InventoryController.GetInventoryPageSize(type))) {
-            SlotConfigs.Add(new SlotConfig {
-                RuleId = SortController.DefaultId,
-            });
-        }
     }
 
     public List<SlotConfig> SlotConfigs { get; set; }
@@ -53,7 +53,10 @@ public interface IModuleConfig {
 }
 
 public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
+    // 不變式：IsLoaded 只在 LoadModule／LoadViews 全部成功後為真；載一半時 Update／Sort／Draw 都不碰它。
     private bool IsLoaded { get; set; }
+
+    private bool loadFailed;
     
     private float lastScale;
     
@@ -74,7 +77,19 @@ public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
 
     public abstract ModuleName ModuleName { get; }
 
-    public abstract void Draw();
+    public void Draw() {
+        if (IsLoaded) {
+            DrawLoaded();
+            return;
+        }
+
+        if (loadFailed) {
+            ImGui.TextColored(KnownColor.Orange.Vector(), "這一頁的格子設定載入失敗，詳情見 Dalamud 記錄（/xllog）。");
+            ImGui.TextColored(KnownColor.Orange.Vector(), "請重新匯入正確的規則代碼，或重新登入後再試。");
+        }
+    }
+
+    protected abstract void DrawLoaded();
 
     protected abstract void LoadViews();
 
@@ -83,16 +98,37 @@ public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
     public void LoadModule() {
         Service.Log.Debug($"[{ModuleName}] Loading Module");
 
+        IsLoaded = false;
+        loadFailed = true;
+
         ModuleConfig = LoadConfig();
+        ThrowIfMalformed(ModuleConfig);
         Load();
         LoadViews();
+        lastScale = ImGuiHelpers.GlobalScale;
+
         IsLoaded = true;
+        loadFailed = false;
 
         SaveConfig();
     }
 
     public void UnloadModule() {
         IsLoaded = false;
+        loadFailed = false;
+    }
+
+    // UpdateModule 每幀逐格讀 SlotConfigs：null 清單或 null 元素要在載入時擋下，不能留到每幀才擲。
+    private static void ThrowIfMalformed(T config) {
+        if (config?.InventoryConfigs is not { } inventoryConfigs) {
+            throw new InvalidDataException("InventoryConfigs is missing.");
+        }
+
+        foreach (var inventory in inventoryConfigs) {
+            if (inventory?.SlotConfigs is not { } slots || slots.Contains(null!)) {
+                throw new InvalidDataException("An inventory config or its SlotConfigs is missing.");
+            }
+        }
     }
 
     public void UpdateModule() {
@@ -110,10 +146,18 @@ public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
 
         if (needsSaving) SaveConfig();
 
-        if (!ImGuiHelpers.GlobalScale.Equals(lastScale)) {
+        var scale = ImGuiHelpers.GlobalScale;
+        if (!scale.Equals(lastScale)) {
+            // 先記下縮放、先標未載入：重建失敗只擲這一次，模組停用到下次 LoadModule，不每幀重試。
+            lastScale = scale;
+            IsLoaded = false;
+            loadFailed = true;
+
             LoadViews();
+
+            IsLoaded = true;
+            loadFailed = false;
         }
-        lastScale = ImGuiHelpers.GlobalScale;
     }
 
     public void SortModule() {
@@ -124,17 +168,21 @@ public abstract class ModuleBase<T> : IModule where T : IModuleConfig, new() {
 
     protected virtual void Load() { }
 
-    public void InventoryChanged(params InventoryType[] changedInventories)
-        => Sort(changedInventories);
+    // 換角色時 IsLoggedIn 比 Login 事件早為真：沒載入就不排，免得用上一個角色的格子設定。
+    public void InventoryChanged(params InventoryType[] changedInventories) {
+        if (!IsLoaded) return;
+
+        Sort(changedInventories);
+    }
 
 
     protected abstract void Sort(params InventoryType[] inventories);
 
     private T LoadConfig()
-        => Service.PluginInterface.LoadCharacterFile<T>(Service.ClientState.LocalContentId, $"{ModuleName}.config.json");
+        => Service.PluginInterface.LoadCharacterFile<T>(Service.PlayerState.ContentId, $"{ModuleName}.config.json", () => new T());
 
     private void SaveConfig() 
-        => Service.PluginInterface.SaveCharacterFile(Service.ClientState.LocalContentId, $"{ModuleName}.config.json", ModuleConfig);
+        => Service.PluginInterface.SaveCharacterFile(Service.PlayerState.ContentId, $"{ModuleName}.config.json", ModuleConfig);
 }
 
 public enum ModuleName {

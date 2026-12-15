@@ -19,7 +19,7 @@ public class ToggleFilter(PropertyFilter filter, ToggleFilterState state = Toggl
         ImGui.SameLine(ImGui.GetContentRegionMax().X / 2.0f);
         
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 3.0f * ImGuiHelpers.GlobalScale);
-        ImGui.PushItemWidth(ImGui.GetContentRegionMax().X / 2.0f);
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionMax().X / 2.0f);
         using var combo = ImRaii.Combo($"##{Filter.ToString()}Combo", State.GetDescription());
         if (!combo) return;
         

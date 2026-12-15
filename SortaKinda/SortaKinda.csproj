@@ -1,11 +1,16 @@
 ﻿<Project Sdk="Dalamud.NET.Sdk/13.0.0">
     <PropertyGroup>
-        <PackageProjectUrl>https://github.com/cycleapple/SortaKinda/tree/api13-tw</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/ffxiv-tc-port/SortaKinda</PackageProjectUrl>
         <Version>2.1.1.8</Version>
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\KamiLib\KamiLib.csproj" />
         <ProjectReference Include="..\KamiToolKit\KamiToolKit.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- KamiLib 的 NetStone 會把 Newtonsoft.Json 帶進輸出目錄；只取編譯期參考，執行期用 Dalamud 那份（版本 13.0.3 相同）。 -->
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" />
     </ItemGroup>
 </Project>

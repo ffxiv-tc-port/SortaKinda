@@ -27,7 +27,16 @@ public unsafe class InventorySlot(InventoryType type, SlotConfig config, int ind
         }
     }
     
-    public Item ExdItem => Service.DataManager.GetExcelSheet<Item>().GetRow(InventoryItem->ItemId);
+    // 取不到道具指標或表裡沒有這個 ID 時回第 0 列（空道具），呼叫端可以在判 HasItem 前先取。
+    public Item ExdItem {
+        get {
+            var item = InventoryItem;
+            var sheet = Service.DataManager.GetExcelSheet<Item>();
+            if (item == null) return sheet.GetRow(0);
+
+            return sheet.GetRowOrDefault(item->ItemId) ?? sheet.GetRow(0);
+        }
+    }
     
     public InventoryItem* InventoryItem => InventoryController.GetItemForSlot(Type, Slot);
     

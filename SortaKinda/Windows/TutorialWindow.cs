@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using KamiLib.Classes;
 using KamiLib.Window;
+using SortaKinda.Classes;
 
 namespace SortaKinda.Windows;
 
@@ -22,6 +23,11 @@ public class TutorialWindow : Window {
         ]);
     }
 
+    public override void PreDraw() {
+        SizeConstraints = UiScale.MinWindowSize(640.0f, 425.0f);
+        base.PreDraw();
+    }
+
     protected override void DrawContents() 
         => tabBar.Draw();
 
@@ -35,7 +41,7 @@ public class TutorialAboutTab : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -58,7 +64,7 @@ public class TutorialSortingRules : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -82,7 +88,7 @@ public class TutorialConfiguringInventory : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -95,6 +101,8 @@ public class TutorialConfiguringInventory : ITabItem {
                                           "目前選取的規則會在其顏色與名稱旁顯示實心圓點。\n\n" +
                                           "選取規則後，即可在設定視窗右側將規則「塗入」物品欄欄位；套用同一規則的欄位不必彼此相鄰。\n\n" +
                                           "每次觸發排序時，符合欄位規則的物品會嘗試移入那些欄位，之後再依規則設定重新排列。\n" +
+                                          "在規則設定的「次要排序」分頁，可加上第二層、第三層等排序依據，前一層相同的物品會再依下一層排列。\n" +
+                                          "每一層都能各自設定遞增或遞減。\n" +
                                           "已位於規則欄位、但不符合該規則的物品，則會移至「未排序」欄位。\n\n" +
                                           "請務必保留部分物品欄欄位並標記為「未排序」。";
 }
@@ -105,7 +113,7 @@ public class TutorialAdvancedSorting : ITabItem {
     public bool Disabled => false;
     
     public void Draw() {
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(UiScale.Px(10.0f, 10.0f));
         
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 10.0f * ImGuiHelpers.GlobalScale));
         
@@ -118,6 +126,8 @@ public class TutorialAdvancedSorting : ITabItem {
                                         "因此可讓同時符合多項規則的物品，最終固定進入物品欄的特定區域。\n\n" +
                                         "規則會從清單頂端（「未排序」所在處）依序評估至底端（新增規則按鈕所在處）。" +
                                         "若物品同時符合多項規則，最終會由清單中位置最低的規則取得該物品。\n\n" +
+                                        "在同一條規則內，也能用「次要排序」分頁做多層排序。\n" +
+                                        "例如：物品類型 → 品級（遞減）→ 物品 ID，每一層各自設定遞增或遞減。\n\n" +
                                         "你可以利用這項特性，將較通用的排序規則放在清單上方，較具體的規則放在下方；" +
                                         "符合下方具體規則的物品，最後會歸入該規則。\n\n" +
                                         "換句話說，規則順序可視為一種彈性優先權系統，越靠近清單底部的規則優先權越高。";
