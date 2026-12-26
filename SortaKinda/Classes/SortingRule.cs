@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json.Serialization;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using KamiLib.Classes;
 using Lumina.Excel.Sheets;
@@ -85,6 +86,7 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
     public string Id { get; set; } = SortController.DefaultId;
     public string Name { get; set; } = "新規則";
     public int Index { get; set; }
+    [JsonConverter(typeof(NameRegexSetConverter))]
     public HashSet<UserRegex> AllowedNameRegexes { get; set; } = [];
     public HashSet<uint> AllowedItemTypes { get; set; } = [];
     public HashSet<ItemRarity> AllowedItemRarities { get; set; } = [];
