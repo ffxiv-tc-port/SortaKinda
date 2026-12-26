@@ -86,7 +86,7 @@ public unsafe class SortingRule : IComparer<InventorySlot>{
     public string Id { get; set; } = SortController.DefaultId;
     public string Name { get; set; } = "新規則";
     public int Index { get; set; }
-    [JsonConverter(typeof(NameRegexSetConverter))]
+    [JsonConverter(typeof(UserRegexSetConverter))]
     public HashSet<UserRegex> AllowedNameRegexes { get; set; } = [];
     public HashSet<uint> AllowedItemTypes { get; set; } = [];
     public HashSet<ItemRarity> AllowedItemRarities { get; set; } = [];
