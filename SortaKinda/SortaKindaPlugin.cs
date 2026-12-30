@@ -28,6 +28,7 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         System.NativeController = new NativeController(Service.PluginInterface);
         System.SystemConfig = new SystemConfig();
         System.SortingThreadController = new SortingThreadController();
+        System.FreeCompanyChestSorter = new FreeCompanyChestSorter();
         System.SortController = new SortController();
         System.ModuleController = new ModuleController();
         System.CommandManager = new CommandManager(Service.PluginInterface, "sortakinda", "sorta");
@@ -73,6 +74,7 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
 
         System.WindowManager.Dispose();
         System.ModuleController.Dispose();
+        System.FreeCompanyChestSorter.Dispose();
         System.SortingThreadController.Dispose();
         System.CommandManager.Dispose();
         System.AddonControllers.Dispose();
@@ -96,6 +98,7 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     }
 
     private void OnLogout(int type, int code) {
+        System.FreeCompanyChestSorter.Stop("已登出", false);
         System.ModuleController.Unload();
         System.SortingThreadController.ClearPending();
         lastJob = uint.MaxValue;
@@ -104,6 +107,8 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     private void OnUpdate(IFramework framework) {
         if (Service.ClientState is { IsLoggedIn: false }) return;
         if (Service.ObjectTable is not { LocalPlayer.ClassJob.RowId: var classJobId }) return;
+
+        System.FreeCompanyChestSorter.Update();
         
         // Don't update modules if the Retainer transfer window is open
         if (Service.GameGui.GetAddonByName("RetainerItemTransferProgress") != nint.Zero) return;
@@ -122,6 +127,7 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     }
 
     private void OnZoneChange(ushort e) {
+        System.FreeCompanyChestSorter.Stop("切換地區", true);
         if (Service.ClientState is { IsLoggedIn: false }) return;
 
         if (System.SystemConfig.SortOnZoneChange) System.ModuleController.Sort();
@@ -164,6 +170,8 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
         settingsChanged |= ImGui.Checkbox("切換職業時排序", ref System.SystemConfig.SortOnJobChange);
         settingsChanged |= ImGui.Checkbox("登入時排序", ref System.SystemConfig.SortOnLogin);
         settingsChanged |= ImGui.Checkbox("重新排列未排序物品", ref System.SystemConfig.ReorderUnsortedItems);
+        settingsChanged |= ImGui.Checkbox("排序陸行鳥鞍囊", ref System.SystemConfig.SortSaddlebag);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("在「陸行鳥鞍囊」分頁設定格子規則；鞍囊要在這次登入後打開過才會排序。");
 
         if (settingsChanged) {
             SaveConfig();
@@ -173,6 +181,6 @@ public sealed class SortaKindaPlugin : IDalamudPlugin {
     private static SystemConfig LoadConfig() 
         => Service.PluginInterface.LoadCharacterFile<SystemConfig>(Service.PlayerState.ContentId, "System.config.json", () => new SystemConfig());
 
-    private static void SaveConfig()
+    internal static void SaveConfig()
         => Service.PluginInterface.SaveCharacterFile(Service.PlayerState.ContentId, "System.config.json", System.SystemConfig);
 }

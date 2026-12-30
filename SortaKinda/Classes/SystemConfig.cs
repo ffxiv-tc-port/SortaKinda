@@ -13,4 +13,6 @@ public class SystemConfig : CharacterConfiguration {
 	public bool SortOnJobChange = true;
 	public bool SortOnLogin = true;
 	public bool ReorderUnsortedItems;
+	public bool SortSaddlebag;
+	public int FreeCompanyChestStepDelayMs = 2000;
 }

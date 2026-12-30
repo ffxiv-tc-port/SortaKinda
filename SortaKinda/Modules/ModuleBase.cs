@@ -191,4 +191,10 @@ public enum ModuleName {
 
     [Description("ArmoryInventory")] 
     ArmoryInventory,
+
+    [Description("Saddlebag")] 
+    Saddlebag,
+
+    [Description("FreeCompanyChest")] 
+    FreeCompanyChest,
 }

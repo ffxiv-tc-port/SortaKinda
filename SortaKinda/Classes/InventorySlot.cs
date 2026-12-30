@@ -13,9 +13,13 @@ public class SlotConfig {
     public string RuleId { get; set; } = SortController.DefaultId;
 }
 
-public unsafe class InventorySlot(InventoryType type, SlotConfig config, int index) {
+// virtualOrder（只有公會儲物櫃頁有）：顯示格 → 實際欄位的模擬對照表，等同 ItemOrderModule 排序器；
+// 排序演算法在上面換條目、算出計畫後由呼叫端還原成恆等，平常就是實際欄位。
+public unsafe class InventorySlot(InventoryType type, SlotConfig config, int index, int[]? virtualOrder = null) {
 
     private InventoryType Type { get; } = type;
+
+    private readonly int[]? order = virtualOrder;
 
     public SlotConfig Config { get; init; } = config;
 
@@ -38,7 +42,18 @@ public unsafe class InventorySlot(InventoryType type, SlotConfig config, int ind
         }
     }
     
-    public InventoryItem* InventoryItem => InventoryController.GetItemForSlot(Type, Slot);
+    public InventoryItem* InventoryItem => order is null
+        ? InventoryController.GetItemForSlot(Type, Slot)
+        : InventoryController.GetContainerSlot(Type, order[Slot]);
+
+    /// <summary>兩格共用同一份模擬對照表時互換條目並回 true；不是模擬格回 false。</summary>
+    public bool TrySwapVirtual(InventorySlot other) {
+        if (order is null) return false;
+        if (!ReferenceEquals(order, other.order)) return true;
+
+        (order[Slot], order[other.Slot]) = (order[other.Slot], order[Slot]);
+        return true;
+    }
     
     public ItemOrderModuleSorterItemEntry* ItemOrderEntry => InventoryController.GetItemOrderData(Type, Slot);
 

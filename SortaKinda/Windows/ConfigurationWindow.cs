@@ -20,6 +20,8 @@ public class ConfigurationWindow : Window {
     private readonly TabBar tabBar = new("SortaKindaConfigTabBar", [
         new MainInventoryTab(),
         new ArmoryInventoryTab(),
+        new SaddlebagTab(),
+        new FreeCompanyChestTab(),
         new GeneralConfigurationTab(),
     ]);
 
@@ -90,6 +92,24 @@ public class ArmoryInventoryTab : IInventoryConfigurationTab {
     
     public void DrawInventory() 
         => System.ModuleController.DrawModule(ModuleName.ArmoryInventory);
+}
+
+public class SaddlebagTab : IInventoryConfigurationTab {
+    public string Name => "陸行鳥鞍囊";
+    
+    public bool Disabled => false;
+    
+    public void DrawInventory() 
+        => System.ModuleController.DrawModule(ModuleName.Saddlebag);
+}
+
+public class FreeCompanyChestTab : IInventoryConfigurationTab {
+    public string Name => "公會儲物櫃";
+    
+    public bool Disabled => false;
+    
+    public void DrawInventory() 
+        => System.ModuleController.DrawModule(ModuleName.FreeCompanyChest);
 }
 
 public class GeneralConfigurationTab : ITabItem {

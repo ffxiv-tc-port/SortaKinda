@@ -26,6 +26,8 @@ public static unsafe class InventorySorter {
     }
 
     private static void SwapItem(InventorySlot target, InventorySlot source) {
+        if (target.TrySwapVirtual(source)) return;
+
         var slotData = target.ItemOrderEntry;
         var itemData = source.ItemOrderEntry;
         if (slotData is null || itemData is null) return;
@@ -48,6 +50,9 @@ public static unsafe class InventorySorter {
 
         return !MemoryMarshal.AsBytes(beforeEntries.AsSpan(0, beforeCount)).SequenceEqual(MemoryMarshal.AsBytes(afterEntries.AsSpan(0, afterCount)));
     }
+
+    /// <summary>只在模擬對照表上跑排序（公會儲物櫃），不碰 ItemOrderModule；結果留在 grid.VirtualOrder。</summary>
+    public static void SortVirtual(InventoryType type, InventoryGrid grid) => SortInventoryCore(type, [grid]);
 
     // 整個條目逐位元組比（含未命名欄位）；同一幀內前後各抄一次，不保存指標。
     // 回傳抄了幾筆；失敗回 -1 不擲：例外由排序本體的 ExecuteSafe 記錄。

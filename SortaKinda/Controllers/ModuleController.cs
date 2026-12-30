@@ -12,6 +12,8 @@ public class ModuleController : IDisposable {
     private readonly List<IModule> modules = [
         new MainInventoryModule(),
         new ArmoryInventoryModule(),
+        new SaddlebagModule(),
+        new FreeCompanyChestModule(),
     ];
 
     public void Dispose() {
